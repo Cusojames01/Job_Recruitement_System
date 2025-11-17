@@ -125,7 +125,6 @@ namespace Job_Recruitment_System.Controllers
             return RedirectToAction("MyApplication", "PostJob");
         }
 
-
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> PostJob(PostJob model)
@@ -142,17 +141,13 @@ namespace Job_Recruitment_System.Controllers
             if (recruiter == null)
             {
                 TempData["ErrorMessage"] = "⚠️ Recruiter not found!";
-                return RedirectToAction("JobList");
+                return RedirectToAction("RecruiterDashBoard", "Recruiter");
             }
 
-            // ✅ Assign recruiter details
+            // Assign recruiter details
             model.RecruiterId = recruiter.Id;
-            model.PostedBy = string.IsNullOrWhiteSpace(recruiter.RecruiterName)
-                ? "Default Recruiter"
-                : recruiter.RecruiterName;
-            model.CompanyName = string.IsNullOrWhiteSpace(recruiter.CompanyName)
-                ? "Default Company"
-                : recruiter.CompanyName;
+            model.PostedBy = string.IsNullOrWhiteSpace(recruiter.RecruiterName) ? "Default Recruiter" : recruiter.RecruiterName;
+            model.CompanyName = string.IsNullOrWhiteSpace(recruiter.CompanyName) ? "Default Company" : recruiter.CompanyName;
 
             // Default values
             model.JobTitle ??= "Untitled Job";
@@ -172,8 +167,10 @@ namespace Job_Recruitment_System.Controllers
             {
                 _db.JobPosts.Add(model);
                 await _db.SaveChangesAsync();
+
+                // Success message will be shown in RecruiterDashboard
                 TempData["SuccessMessage"] = "✅ Job posted successfully!";
-                return RedirectToAction("JobList");
+                return RedirectToAction("RecruiterDashBoard", "Recruiter");
             }
             catch (Exception ex)
             {
@@ -183,23 +180,32 @@ namespace Job_Recruitment_System.Controllers
         }
 
 
+
         // ✅ GET: List of recruiter's posted jobs with applicant count
-        public IActionResult JobList()
+        // Sa RecruiterController, fix ang dashboard
+        public IActionResult RecruiterDashBoard()
         {
+            // Check if recruiter is logged in
             var recruiterId = HttpContext.Session.GetInt32("RecruiterId");
-
             if (recruiterId == null)
+            {
+                TempData["Error"] = "Please login first!";
                 return RedirectToAction("Login", "Account");
+            }
 
-            var jobs = _db.JobPosts
-                .Include(j => j.Applications) // para makuha ang list ng applicants per job
-                .Where(j => j.RecruiterId == recruiterId.Value)
-                .OrderByDescending(j => j.DatePosted)
-                .ToList(); 
+            // Get recruiter data
+            var recruiter = _db.Recruiters.FirstOrDefault(r => r.Id == recruiterId);
+            if (recruiter == null)
+            {
+                TempData["Error"] = "Recruiter not found!";
+                return RedirectToAction("Login", "Account");
+            }
 
-            return View(jobs);
+            ViewBag.RecruiterName = recruiter.RecruiterName;
+            ViewBag.CompanyName = recruiter.CompanyName;
+
+            return View();
         }
-
 
         // GET: Job Details
         public IActionResult JobDetails(int id)
@@ -284,7 +290,7 @@ namespace Job_Recruitment_System.Controllers
                 _db.JobPosts.Remove(job);
                 await _db.SaveChangesAsync();
                 TempData["SuccessMessage"] = "✅ Job deleted successfully!";
-                return RedirectToAction("JobList");
+                return RedirectToAction("RecruiterDashBoard", "Recruiter");
             }
             catch (Exception ex)
             {

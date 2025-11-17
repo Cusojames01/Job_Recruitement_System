@@ -7,43 +7,77 @@
     <div class="card p-4 shadow-lg rounded-4" style="max-width: 500px; margin: auto;">
         <h3 class="text-center mb-3 text-success fw-bold">Edit Recruiter</h3>
 
-        <form asp-action="EditRecruiter" method="post">
-            <input type="hidden" asp-for="Id" />
+        <!-- Display Messages -->
+        @if (ViewBag.Error != null)
+        {
+            <div class="alert alert-danger">@ViewBag.Error</div>
+        }
+        @if (ViewBag.Message != null)
+        {
+            <div class="alert alert-success">@ViewBag.Message</div>
+        }
+
+        <!-- 🔥 FIX: Use individual parameters instead of model binding -->
+        <form asp-action="EditRecruiter" method="post" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" value="@Model.Id" />
 
             <div class="mb-3">
                 <label>Company Name</label>
-                <input asp-for="CompanyName" class="form-control" required />
+                <input name="CompanyName" value="@Model.CompanyName" class="form-control" required />
             </div>
 
             <div class="mb-3">
                 <label>Recruiter Name</label>
-                <input asp-for="RecruiterName" class="form-control" required />
+                <input name="RecruiterName" value="@Model.RecruiterName" class="form-control" required />
             </div>
 
             <div class="mb-3">
                 <label>Sex</label>
-                <select asp-for="Sex" class="form-control" required>
+                <select name="Sex" class="form-control" required>
                     <option value="">--Select Here--</option>
-                    <option value="Male">Male</option>
-                    <option value="Female" >Female</option>
+                    <option value="Male" selected='@(Model.Sex == "Male")'>Male</option>
+                    <option value="Female" selected='@(Model.Sex == "Female")'>Female</option>
                 </select>
             </div>
 
             <div class="mb-3">
                 <label>Email</label>
-                <input asp-for="Email" type="email" class="form-control" required />
+                <input name="Email" type="email" value="@Model.Email" class="form-control" required autoComplete="new-Email" />
             </div>
 
-           
             <div class="mb-3">
                 <label>Contact</label>
-                <input asp-for="Contact" class="form-control" required />
+                <input name="Contact" type="text" value="@Model.Contact" class="form-control"
+                       maxlength="11" pattern="\d{11}" title="Must be exactly 11 digits" required />
+                <small class="text-muted">Must be exactly 11 digits (e.g., 09171234567)</small>
+            </div>
+
+            <!-- 🔥 OPTIONAL PROFILE IMAGE -->
+            <div class="mb-3">
+                <label>Profile Image (Optional)</label>
+                <input type="file" name="ProfileImage" class="form-control" accept="image/*" />
+                <small class="text-muted">
+                    Current: @(string.IsNullOrEmpty(Model.ProfileImage) ? "default.png" : Model.ProfileImage)
+                </small>
             </div>
 
             <div class="d-flex justify-content-between mt-3">
-                <button type="submit" class="btn btn-success w-50 me-2">💾 Save</button>
+                <button type="submit" class="btn btn-success w-50 me-2">💾 Save Changes</button>
                 <a asp-action="RecruiterView" class="btn btn-secondary w-50 ms-2">❌ Cancel</a>
             </div>
         </form>
     </div>
 </div>
+
+<script>
+    // Contact number validation - only numbers
+    document.addEventListener('DOMContentLoaded', function() {
+        const contactInput = document.querySelector('input[name="Contact"]');
+        if (contactInput) {
+            contactInput.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+        }
+    });
+</script>

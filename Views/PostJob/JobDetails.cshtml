@@ -28,7 +28,8 @@
         <!-- Footer Buttons -->
         <div class="mt-4 d-flex justify-content-between">
             <div>
-                <a asp-action="JobList" class="btn btn-secondary">← Back to Job List</a>
+                <a asp-action="RecruiterDashBoard" asp-controller="Recruiter"
+                class="btn btn-secondary">← Back to Job List</a>
             </div>
             <div>
                 <a asp-action="EditJobPost" asp-controller="PostJob" asp-route-id="@Model.Id" class="btn btn-warning me-2">Edit</a>

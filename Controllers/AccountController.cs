@@ -74,19 +74,24 @@ namespace Job_Recruitment_System.Controllers
         public IActionResult Login(LoginViewModel model, string email, string password)
         {
             // 🔹 Recruiter Login
-            var recruiter = _db.Recruiters.FirstOrDefault(r => r.Email == email && r.Password == password);
+            var recruiter = _db.Recruiters
+                .FirstOrDefault(r => r.Email == email && r.Password == password);
+
             if (recruiter != null)
             {
-                // Save Recruiter Info sa Session
                 HttpContext.Session.SetInt32("RecruiterId", recruiter.Id);
                 HttpContext.Session.SetString("RecruiterName", recruiter.RecruiterName);
+                HttpContext.Session.SetString("UserEmail", recruiter.Email);
+                HttpContext.Session.SetString("UserProfile",
+                    string.IsNullOrEmpty(recruiter.ProfileImage) ? "default.png" : recruiter.ProfileImage);
 
-                // Redirect sa Profile page
                 return RedirectToAction("RecruiterDashBoard", "Recruiter");
             }
 
             // 🔹 Admin Login
-            var admin = _db.Admins.FirstOrDefault(a => a.Email == model.Email && a.Password == model.Password);
+            var admin = _db.Admins
+                .FirstOrDefault(a => a.Email == model.Email && a.Password == model.Password);
+
             if (admin != null)
             {
                 HttpContext.Session.SetString("Role", "Admin");
@@ -94,18 +99,26 @@ namespace Job_Recruitment_System.Controllers
             }
 
             // 🔹 Applicant Login
-            var user = _db.Users.FirstOrDefault(u => u.Email == model.Email && u.Password == model.Password);
+            var user = _db.Users
+                .FirstOrDefault(u => u.Email == model.Email && u.Password == model.Password);
+
             if (user != null && user.Role == "Applicant")
             {
                 HttpContext.Session.SetInt32("UserId", user.Id);
                 HttpContext.Session.SetString("UserName", user.FullName);
                 HttpContext.Session.SetString("Role", "Applicant");
+                HttpContext.Session.SetString("UserProfile",
+                    string.IsNullOrEmpty(user.ProfileImage) ? "default.png" : user.ProfileImage);
+
                 return RedirectToAction("UserDashBoard", "User");
             }
 
-            ViewBag.ErrorMessage = "Invalid email or password.";
-            return View(model);
+            // ❌ Invalid Login
+            TempData["Error"] = "Invalid email or password.";
+            return View();
         }
+
+
 
 
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

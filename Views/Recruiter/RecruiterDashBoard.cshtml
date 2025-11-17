@@ -1,86 +1,378 @@
 ﻿@using Job_Recruitment_System.Models
+@using Microsoft.EntityFrameworkCore
 @inject JobDBContext dbContext
+
 @{
-    ViewData["Title"] = "RecruiterDashBoard";
+    ViewData["Title"] = "Recruiter Dashboard";
+
     var recruiterId = Context.Session.GetInt32("RecruiterId");
+    var recruiterName = Context.Session.GetString("RecruiterName") ?? "Recruiter";
+
     var jobs = new List<PostJob>();
 
     if (recruiterId != null)
     {
         jobs = dbContext.JobPosts
                         .Where(j => j.RecruiterId == recruiterId)
+                        .Include(j => j.Applications)
+                        .OrderByDescending(j => j.DatePosted)
                         .ToList();
     }
 }
-
-<div class="container mt-5">
-    <div class="text-center mb-4">
-        <h2 class="fw-bold text-success">Welcome to Recruiter Dashboard</h2>
-        <p class="text-muted">
-            Logged in as <strong>@Context.Session.GetString("UserEmail")</strong>
-        </p>
-    </div>
-
-    <div class="row">
-        <!-- Post Job Card -->
-        <div class="col-md-3 mb-4">
-            <div class="card shadow-sm border-0 h-100 text-center">
-                <div class="card-body">
-                    <i class="bi bi-person-lines-fill text-success" style="font-size: 2rem"></i>
-                    <h5 class="mt-3">Post a Job</h5>
-                    <p class="text-muted small">Create a new job opening for applicants.</p>
-                    <a href="@Url.Action("PostJob", "PostJob")" class="btn btn-outline-success btn-sm">Post Job</a>
-                </div>
-            </div>
+<div class="d-flex">
+    <!-- SIDEBAR -->
+    <div class="sidebar-gradient border-end vh-100 p-4" style="width: 260px; position: fixed; left: 0; top: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.08);">
+        <div class="text-center mb-5 mt-4">
+            <h5 class="fw-bold mb-1 text-dark">@recruiterName</h5>
+            <small class="text-muted">Recruiter</small>
         </div>
 
-        <!-- View Applicants Card -->
-        <div class="col-md-3 mb-4">
-            <div class="card shadow-sm border-0 h-100 text-center">
-                <div class="card-body">
-                    <i class="bi bi-people-fill text-primary" style="font-size: 2rem;"></i>
-                    <h5 class="mt-3">View Applicants</h5>
-                    <p class="text-muted small">Check all applicants who applied to your job posts.</p>
-
-                    <!-- Redirect to ViewApplicant page -->
-                    <a href="@Url.Action("ViewApplicant", "PostJob")" class="btn btn-primary">
-                        View Applicants
-                    </a>
-                </div>
-            </div>
+        <div class="d-grid gap-3">
+            <a href="@Url.Action("RecruiterProfile", "Recruiter")" class="sidebar-btn btn-profile">
+                <i class="bi bi-person-circle me-2"></i> My Profile
+            </a>
+            <a href="@Url.Action("PostJob", "PostJob")" class="sidebar-btn btn-postjob">
+                <i class="bi bi-briefcase-fill me-2"></i> Post Job
+            </a>
+            <a href="@Url.Action("ViewApplicant", "PostJob")" class="sidebar-btn btn-jobs">
+                <i class="bi bi-card-list me-2"></i> View Applicants
+            </a>
+            <a href="@Url.Action("Logout", "Account")" class="sidebar-btn btn-logout">
+                <i class="bi bi-box-arrow-right me-2"></i> Logout
+            </a>
         </div>
 
-  
-        <!-- View Job Posts Card -->
-        <div class="col-md-3 mb-4">
-            <div class="card shadow-sm border-0 h-100 text-center">
-                <div class="card-body">
-                    <i class="bi bi-briefcase-fill text-info" style="font-size: 2rem"></i>
-                    <h5 class="mt-3">View Job Posts</h5>
-                    <p class="text-muted small">See all your active and past job postings.</p>
-                    <a href="@Url.Action("JobList", "PostJob")" class="btn btn-outline-info btn-sm">View Posts</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Profile Card -->
-        <div class="col-md-3 mb-4">
-            <div class="card shadow-sm border-0 h-100 text-center">
-                <div class="card-body">
-                    <i class="bi bi-pencil-square text-warning" style="font-size: 2rem"></i>
-                    <h5 class="mt-3">Profile</h5>
-                    <p class="text-muted small">View and update your company information and contact details.</p>
-                    <a href="@Url.Action("RecruiterProfile", "Recruiter")" class="btn btn-outline-warning btn-sm">View Profile</a>
-                </div>
-            </div>
+        <div class="sidebar-footer">
+            <small class="text-muted">© 2025 JobPortal</small>
         </div>
     </div>
 
-    <div class="text-center mt-4">
-        <a class="btn btn-danger px-4" href="@Url.Action("Logout", "Account")">
-            <i class="bi bi-box-arrow-right"></i> Logout
-        </a>
+    <!-- MAIN CONTENT -->
+    <div class="main-content" style="margin-left: 260px; width: calc(100% - 260px);">
+        <!-- Header Section -->
+        <div class="content-header">
+            <div class="container-fluid py-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h2 class="fw-bold text-dark mb-2">
+                            <i class="bi bi-briefcase-fill text-primary me-2"></i> My Job Posts
+                        </h2>
+                        <p class="text-muted mb-0">Manage the jobs you posted and track applicants</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="stats-badge">
+                            <i class="bi bi-people-fill me-2"></i>
+                            <strong>@(jobs.Count)</strong> Jobs Posted
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- JOB CARDS / Job List -->
+        <div class="container-fluid py-4">
+            @if (jobs.Any())
+            {
+                <div class="row g-4 justify-content-center">
+                    @foreach (var job in jobs)
+                    {
+                        var applicantCount = job.Applications?.Count() ?? 0;
+                        <div class="col-lg-10 col-xl-8">
+                            <div class="job-card">
+                                <div class="job-card-header">
+                                    <div class="flex-grow-1">
+                                        <h4 class="company-name mb-1">@job.CompanyName</h4>
+                                        <h5 class="job-title">@job.JobTitle</h5>
+                                    </div>
+                                    <div class="job-type-badge">@job.JobType</div>
+                                </div>
+
+                                <div class="job-card-body">
+                                    <div class="job-details">
+                                        <div class="detail-item">
+                                            <i class="bi bi-geo-alt-fill text-primary"></i>
+                                            <span>@job.Location</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <i class="bi bi-people-fill text-success"></i>
+                                            <span><strong>@applicantCount</strong> Applicants</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <i class="bi bi-calendar3 text-info"></i>
+                                            <span>Posted @job.DatePosted.ToString("MMM dd, yyyy")</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="job-card-footer">
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a href="@Url.Action("JobDetails", "PostJob", new { id = job.Id })" class="btn-action btn-view">
+                                            <i class="bi bi-eye me-1"></i> View
+                                        </a>
+                                      
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="row justify-content-center">
+                    <div class="col-md-6">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox display-1 text-muted mb-3"></i>
+                            <h4 class="fw-bold mb-2">No Job Posts Yet</h4>
+                            <p class="text-muted mb-3">Create a new job post to attract applicants!</p>
+                            <a href="@Url.Action("PostJob", "PostJob")" class="btn btn-primary">
+                                <i class="bi bi-plus-circle me-2"></i> Post Your First Job
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     </div>
 </div>
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+<!-- ICONS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+
+<!-- STYLING -->
+<style>
+    :root {
+        --primary-color: #4f46e5;
+        --primary-dark: #4338ca;
+        --success-color: #10b981;
+        --danger-color: #ef4444;
+        --cyan-color: #06b6d4;
+    }
+
+    body {
+        background: #f8f9fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    /* SIDEBAR */
+    .sidebar-gradient {
+        background: white;
+        border-right: 1px solid #e5e7eb;
+    }
+
+    .sidebar-btn {
+        display: flex;
+        align-items: center;
+        padding: 12px 18px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+    .btn-profile {
+        background: white;
+        color: var(--primary-color);
+    }
+
+        .btn-profile:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+    .btn-postjob {
+        background: white;
+        color: #3b82f6;
+    }
+
+        .btn-postjob:hover {
+            background: #3b82f6;
+            color: white;
+        }
+
+    .btn-jobs {
+        background: white;
+        color: var(--cyan-color);
+    }
+
+        .btn-jobs:hover {
+            background: var(--cyan-color);
+            color: white;
+        }
+
+    .btn-logout {
+        background: white;
+        color: var(--danger-color);
+    }
+
+        .btn-logout:hover {
+            background: var(--danger-color);
+            color: white;
+        }
+
+    .sidebar-footer {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+    }
+
+    /* MAIN CONTENT */
+    .content-header {
+        background: white;
+        border-bottom: 1px solid #e5e7eb;
+        margin-bottom: 20px;
+    }
+
+    .stats-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        color: #4b5563;
+        font-size: 0.95rem;
+    }
+
+    /* JOB CARD */
+    .job-card {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        transition: all 0.2s ease;
+    }
+
+        .job-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+    .job-card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+        padding: 24px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .company-name {
+        font-size: 1.2rem;
+        color: #1f2937;
+        font-weight: 600;
+    }
+
+    .job-title {
+        font-size: 1rem;
+        color: var(--primary-color);
+        font-weight: 500;
+        margin: 0;
+    }
+
+    .job-type-badge {
+        padding: 6px 16px;
+        background: #fef3c7;
+        color: #92400e;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    .job-card-body {
+        padding: 20px 24px;
+    }
+
+    .job-details {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.95rem;
+        color: #4b5563;
+    }
+
+        .detail-item i {
+            font-size: 1.1rem;
+        }
+
+    .job-card-footer {
+        padding: 16px 24px;
+        background: #f9fafb;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    .btn-action {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 18px;
+        border-radius: 6px;
+        text-decoration: none;
+        font-weight: 500;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .btn-view {
+        background: var(--primary-color);
+        color: white;
+    }
+
+        .btn-view:hover {
+            background: var(--primary-dark);
+            color: white;
+        }
+
+    .btn-edit {
+        background: white;
+        color: var(--cyan-color);
+        border: 1px solid var(--cyan-color);
+    }
+
+        .btn-edit:hover {
+            background: var(--cyan-color);
+            color: white;
+        }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 40px;
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+    }
+
+    @@media (max-width:768px) {
+        .sidebar-gradient {
+            width: 100%;
+            position: relative;
+            height: auto;
+            min-height: auto;
+        }
+
+        .main-content {
+            margin-left: 0 !important;
+            width: 100% !important;
+        }
+
+        .job-card-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .job-type-badge {
+            align-self: flex-start;
+        }
+
+        .stats-badge {
+            margin-top: 15px;
+        }
+    }
+</style>

@@ -1,61 +1,343 @@
-﻿@{
-
-    ViewData["Title"] = "UserDashBoard";
+﻿@model IEnumerable<Job_Recruitment_System.Models.PostJob>
+@{
+    ViewData["Title"] = "User Dashboard";
 }
 
+<div class="d-flex">
+    <!-- SIDEBAR -->
+    <div class="sidebar-gradient border-end vh-100 p-4" style="width: 260px; position: fixed; left: 0; top: 0; box-shadow: 4px 0 20px rgba(0,0,0,0.08);">
+        <div class="text-center mb-5 mt-3">
 
-<!-- Bootstrap Dashboard Design -->
-<div class="container mt-5">
-    <div class="text-center mb-4">
-        <h2 class="fw-bold text-primary">Welcome to Applicant Dashboard</h2>
-        <p class="text-muted">
-            You are logged in as
-            <strong>@Context.Session.GetString("UserEmail")</strong>
-        </p>
-    </div>
-
-    <!-- Dashboard Cards -->
-    <div class="row">
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-briefcase-fill text-primary" style="font-size: 2rem;"></i>
-                    <h5 class="mt-3">View Available Jobs</h5>
-                    <p class="text-muted small">Browse and apply for jobs that match your skills.</p>
-                    <a asp-action="UserViewPost" asp-controller="PostJob" class="btn btn-outline-primary btn-sm">View Jobs</a>
-                </div>
-            </div>
+            <!-- IMAGE REMOVED -->
+            <h5 class="fw-bold mb-1 text-dark">
+                @Context.Session.GetString("UserName")
+            </h5>
+            <small class="text-muted">Job Seeker</small>
         </div>
 
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-file-earmark-text-fill text-success" style="font-size: 2rem;"></i>
-                    <h5 class="mt-3">My Applications</h5>
-                    <p class="text-muted small">Track your submitted job applications.</p>
-                    <a asp-action="MyApplication" asp-controller="PostJob"  class="btn btn-outline-success btn-sm">View Applications</a>
-                </div>
-            </div>
+        <div class="d-grid gap-3">
+            <a href="@Url.Action("UserProfile", "User")" class="sidebar-btn btn-profile">
+                <i class="bi bi-person-circle me-2"></i>
+                <span>My Profile</span>
+            </a>
+
+            <a href="@Url.Action("MyApplication", "PostJob")" class="sidebar-btn btn-applications">
+                <i class="bi bi-file-earmark-text me-2"></i>
+                <span>Applications</span>
+            </a>
+
+            <a href="@Url.Action("Logout", "Account")" class="sidebar-btn btn-logout">
+                <i class="bi bi-box-arrow-right me-2"></i>
+                <span>Logout</span>
+            </a>
         </div>
 
-        <div class="col-md-4 mb-4">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body text-center">
-                    <i class="bi bi-person-circle text-warning" style="font-size: 2rem;"></i>
-                    <h5 class="mt-3">Edit Profile</h5>
-                    <p class="text-muted small">Update your information and resume details.</p>
-                    <a asp-action="UserProfile" asp-controller="User" class="btn btn-outline-warning btn-sm">Edit Profile</a>
-                </div>
-            </div>
+        <div class="sidebar-footer">
+            <small class="text-muted">© 2025 JobPortal</small>
         </div>
     </div>
 
-    <div class="text-center mt-4">
-        <a class="btn btn-danger px-4" href="@Url.Action("Logout", "Account")">
-            <i class="bi bi-box-arrow-right"></i> Logout
-        </a>
+    <!-- MAIN CONTENT -->
+    <div class="main-content" style="margin-left: 260px; width: calc(100% - 260px);">
+
+        <div class="content-header">
+            <div class="container-fluid py-4">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h2 class="fw-bold text-dark mb-2">
+                            <i class="bi bi-briefcase-fill text-primary me-2"></i>
+                            Discover Your Next Opportunity
+                        </h2>
+                        <p class="text-muted mb-0">Browse and apply to exciting job positions</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="stats-badge">
+                            <i class="bi bi-building me-2"></i>
+                            <strong>@(Model?.Count() ?? 0)</strong> Jobs Available
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="container-fluid py-4">
+            @if (Model != null && Model.Any())
+            {
+                <div class="row g-4 justify-content-center">
+                    @foreach (var job in Model)
+                    {
+                        var applicantCount = job.Applications?.Count() ?? 0;
+                        <div class="col-lg-10 col-xl-8">
+                            <div class="job-card">
+                                <div class="job-card-header">
+                                    <div class="flex-grow-1">
+                                        <h4 class="company-name mb-1">@job.CompanyName</h4>
+                                        <h5 class="job-title">@job.JobTitle</h5>
+                                    </div>
+                                    <div class="job-type-badge">@job.JobType</div>
+                                </div>
+
+                                <div class="job-card-body">
+                                    <div class="job-details">
+                                        <div class="detail-item">
+                                            <i class="bi bi-geo-alt-fill text-primary"></i>
+                                            <span>@job.Location</span>
+                                        </div>
+                                        <div class="detail-item">
+                                            <i class="bi bi-people-fill text-success"></i>
+                                            <span><strong>@applicantCount</strong> Applicants</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="job-card-footer">
+                                    <a href="@Url.Action("UserJobDetails", "PostJob", new { id = job.Id })"
+                                       class="apply-btn">
+                                        <span>View & Apply</span>
+                                        <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="row justify-content-center">
+                    <div class="col-md-6">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox display-1 text-muted mb-3"></i>
+                            <h4 class="fw-bold mb-2">No Jobs Available</h4>
+                            <p class="text-muted">Check back later for new opportunities!</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
     </div>
 </div>
 
-<!-- Optional: Add Bootstrap Icons -->
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+<!-- COMBINED CSS -->
+<style>
+    :root {
+        --primary-color: #4f46e5;
+        --primary-dark: #4338ca;
+        --success-color: #10b981;
+        --danger-color: #ef4444;
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-600: #4b5563;
+    }
+
+    body {
+        background: #f8f9fa;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    /* SIDEBAR STYLES */
+    .sidebar-gradient {
+        background: white;
+        border-right: 1px solid #e5e7eb;
+    }
+
+    .sidebar-btn {
+        display: flex;
+        align-items: center;
+        padding: 12px 18px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+    .btn-profile {
+        background: white;
+        color: var(--primary-color);
+    }
+
+        .btn-profile:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+    .btn-applications {
+        background: white;
+        color: var(--success-color);
+    }
+
+        .btn-applications:hover {
+            background: var(--success-color);
+            color: white;
+        }
+
+    .btn-logout {
+        background: white;
+        color: var(--danger-color);
+    }
+
+        .btn-logout:hover {
+            background: var(--danger-color);
+            color: white;
+        }
+
+    .sidebar-footer {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+    }
+
+    /* MAIN CONTENT */
+    .content-header {
+        background: white;
+        border-bottom: 1px solid #e5e7eb;
+        margin-bottom: 20px;
+    }
+
+    .stats-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 20px;
+        background: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        color: #4b5563;
+        font-size: 0.95rem;
+    }
+
+    /* JOB CARD */
+    .job-card {
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+        transition: all 0.2s ease;
+    }
+
+        .job-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+    .job-card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+        padding: 24px;
+        border-bottom: 1px solid #e5e7eb;
+    }
+
+    .company-name {
+        font-size: 1.2rem;
+        color: #1f2937;
+        font-weight: 600;
+    }
+
+    .job-title {
+        font-size: 1rem;
+        color: var(--primary-color);
+        font-weight: 500;
+        margin: 0;
+    }
+
+    .job-type-badge {
+        padding: 6px 16px;
+        background: #fef3c7;
+        color: #92400e;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    .job-card-body {
+        padding: 20px 24px;
+    }
+
+    .job-details {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    .detail-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.95rem;
+        color: #4b5563;
+    }
+
+        .detail-item i {
+            font-size: 1.1rem;
+        }
+
+    .job-card-footer {
+        padding: 16px 24px;
+        background: #f9fafb;
+        border-top: 1px solid #e5e7eb;
+        text-align: right;
+    }
+
+    .apply-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 24px;
+        background: var(--primary-color);
+        color: white;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .apply-btn:hover {
+            background: var(--primary-dark);
+            color: white;
+        }
+
+    /* EMPTY STATE */
+    .empty-state {
+        text-align: center;
+        padding: 60px 40px;
+        background: white;
+        border-radius: 12px;
+        border: 1px solid #e5e7eb;
+    }
+
+    /* RESPONSIVE */
+    @@media (max-width: 768px) {
+        .sidebar-gradient
+
+    {
+        width: 100%;
+        position: relative;
+        height: auto;
+        min-height: auto;
+    }
+
+    .main-content {
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    .job-card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .job-type-badge {
+        align-self: flex-start;
+    }
+
+    .stats-badge {
+        margin-top: 15px;
+    }
+
+    }
+</style>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />

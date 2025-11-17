@@ -1,5 +1,6 @@
 ﻿using Job_Recruitment_System.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -29,14 +30,36 @@ namespace Job_Recruitment_System.Controllers
             return View();
         }
 
-        public IActionResult UserDashBoard()
+  
+       
+        public IActionResult Login()
         {
             return View();
         }
 
-        public IActionResult Login()
+
+
+        public IActionResult UserDashboard()
         {
-            return View();
+            var userId = HttpContext.Session.GetInt32("UserId");
+            if (userId == null)
+                return RedirectToAction("Login", "Account");
+
+            // Get user info
+            var user = _db.Users.FirstOrDefault(u => u.Id == userId);
+            if (user != null)
+            {
+                HttpContext.Session.SetString("UserProfile", user.ProfileImage ?? "default.png");
+                HttpContext.Session.SetString("UserName", user.FullName);
+            }
+
+            // Get all job posts
+            var jobs = _db.JobPosts
+                          .Include(j => j.Applications)
+                          .OrderByDescending(j => j.DatePosted)
+                          .ToList();
+
+            return View(jobs);
         }
         public IActionResult UserProfile()
         {
@@ -112,40 +135,64 @@ namespace Job_Recruitment_System.Controllers
         }
 
         // POST: Edit User with Profile Image
+        // 🔥 PALITAN MO ITO SA CONTROLLER MO 🔥
+
         [HttpPost]
-        public async Task<IActionResult> EditUser(User user, IFormFile ProfileImage)
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> EditUser(int Id, string FullName, string Sex, string Email, string Contact, IFormFile ProfileImage)
         {
-            if (ModelState.IsValid)
+            try
             {
-                var existing = _db.Users.FirstOrDefault(u => u.Id == user.Id);
-                if (existing != null)
+                var existing = _db.Users.FirstOrDefault(u => u.Id == Id);
+                if (existing == null)
                 {
-                    existing.FullName = user.FullName;
-                    existing.Sex = user.Sex;
-                    existing.Email = user.Email;
-                    existing.Password = user.Password;
-                    existing.Contact = user.Contact;
-
-                    if (ProfileImage != null && ProfileImage.Length > 0)
-                    {
-                        var fileName = Guid.NewGuid() + Path.GetExtension(ProfileImage.FileName);
-                        var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/users", fileName);
-
-                        using (var stream = new FileStream(filePath, FileMode.Create))
-                        {
-                            await ProfileImage.CopyToAsync(stream);
-                        }
-
-                        existing.ProfileImage = fileName;
-                    }
-
-                    _db.Users.Update(existing);
-                    await _db.SaveChangesAsync();
+                    TempData["Error"] = "User not found!";
                     return RedirectToAction("UserView");
                 }
+
+                // Update fields
+                existing.FullName = FullName;
+                existing.Sex = Sex;
+                existing.Email = Email;
+                existing.Contact = Contact;
+
+                // Handle profile image
+                if (ProfileImage != null && ProfileImage.Length > 0)
+                {
+                    var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/users");
+                    if (!Directory.Exists(uploadsFolder))
+                        Directory.CreateDirectory(uploadsFolder);
+
+                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(ProfileImage.FileName);
+                    var filePath = Path.Combine(uploadsFolder, fileName);
+
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await ProfileImage.CopyToAsync(stream);
+                    }
+
+                    existing.ProfileImage = fileName;
+
+                    // Update session
+                    HttpContext.Session.SetString("UserProfile", fileName);
+                }
+
+                _db.Users.Update(existing);
+                await _db.SaveChangesAsync();
+
+                // Update session name
+                HttpContext.Session.SetString("UserName", FullName);
+
+                TempData["Message"] = "User updated successfully!";
+                return RedirectToAction("UserView");
             }
-            return View(user);
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"Error updating user: {ex.Message}";
+                return RedirectToAction("UserView");
+            }
         }
+
 
         // GET: List of Users
         public IActionResult UserView()
@@ -170,14 +217,11 @@ namespace Job_Recruitment_System.Controllers
             var user = _db.Users.FirstOrDefault(r => r.Id == updatedUser.Id);
             if (user != null)
             {
-
                 user.FullName = updatedUser.FullName;
                 user.Sex = updatedUser.Sex;
                 user.Email = updatedUser.Email;
                 user.Contact = updatedUser.Contact;
 
-                
-                // Update profile image
                 if (ProfileImage != null && ProfileImage.Length > 0)
                 {
                     var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/users");
@@ -191,11 +235,16 @@ namespace Job_Recruitment_System.Controllers
                         await ProfileImage.CopyToAsync(stream);
                     }
 
-                    user.ProfileImage = fileName;  // <-- dito naseset ang file name sa DB
+                    user.ProfileImage = fileName;
                 }
 
                 _db.Users.Update(user);
                 await _db.SaveChangesAsync();
+
+                // 🔥 DAGDAGAN MO NG ITO 🔥
+                HttpContext.Session.SetString("UserProfile", user.ProfileImage ?? "default.png");
+                HttpContext.Session.SetString("UserName", user.FullName);
+                // 🔥 HANGGANG DITO 🔥
             }
 
             return RedirectToAction("UserProfile");
