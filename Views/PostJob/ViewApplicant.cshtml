@@ -5,7 +5,6 @@
     var applicants = Model.Item2;
 }
 
-
 <div class="container mt-5 mb-5">
     <h2 class="text-center text-success fw-bold mb-4">Your Job Posts</h2>
     <div class="mb-4">
@@ -68,17 +67,37 @@
                         <td>@app.User?.Contact</td>
                         <td>@app.AppliedDate.ToString("MMMM dd, yyyy")</td>
                         <td>
-                            @if (string.IsNullOrEmpty(app.Status))
+                            @switch (app.Status)
                             {
-                                <span class="badge bg-secondary">Pending</span>
-                            }
-                            else if (app.Status == "Accepted")
-                            {
-                                <span class="badge bg-success">Accepted</span>
-                            }
-                            else if (app.Status == "Rejected")
-                            {
-                                <span class="badge bg-danger">Rejected</span>
+                                case null:
+                                case "Pending":
+                                    <span class="badge bg-secondary">Pending</span>
+                                    ;
+                                    break;
+                                case "Offered":
+                                    <span class="badge bg-info text-dark">Offered</span>
+                                    ;
+                                    break;
+                                case "Accepted":
+                                    <span class="badge bg-success">Accepted</span>
+                                    ;
+                                    break;
+                                case "Rejected":
+                                    <span class="badge bg-danger">Rejected</span>
+                                    ;
+                                    break;
+                                case "Working":
+                                    <span class="badge bg-warning text-dark">Working</span>
+                                    ;
+                                    break;
+                                case "Canceled":
+                                    <span class="badge bg-dark">Canceled</span>
+                                    ;
+                                    break;
+                                default:
+                                    <span class="badge bg-secondary">Unknown</span>
+                                    ;
+                                    break;
                             }
                         </td>
                         <td class="text-center">
@@ -89,17 +108,16 @@
                                 <i class="bi bi-download"></i> Download
                             </a>
 
-                            <form asp-action="AcceptApplication" asp-controller="PostJob" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@app.Id" />
-                                <button type="submit" class="btn btn-sm btn-success mb-1">Accept</button>
-                            </form>
-
-                            <form asp-action="RejectApplication" asp-controller="PostJob" method="post" class="d-inline">
-                                <input type="hidden" name="id" value="@app.Id" />
-                                <button type="submit" class="btn btn-sm btn-danger mb-1">
-                                    <i class="bi bi-x-circle"></i> Reject
-                                </button>
-                            </form>
+                            @* Offer button for Pending / Rejected / Accepted applicants *@
+                            @if (app.Status == null || app.Status == "Pending" || app.Status == "Rejected" || app.Status == "Accepted")
+                            {
+                                <form asp-action="OfferApplicant" asp-controller="PostJob" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@app.Id" />
+                                    <button type="submit" class="btn btn-sm btn-info mb-1">
+                                        <i class="bi bi-gift-fill"></i> Offer
+                                    </button>
+                                </form>
+                            }
                         </td>
                     </tr>
                 }

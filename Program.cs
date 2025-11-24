@@ -71,6 +71,8 @@ namespace Job_Recruitment_System
                 app.UseHsts();
             }
 
+            app.UseDeveloperExceptionPage(); // ✅ Developer exception page
+
             app.UseHttpsRedirection();
             app.UseStaticFiles();
 

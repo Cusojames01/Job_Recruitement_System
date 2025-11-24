@@ -160,31 +160,49 @@ namespace Job_Recruitment_System.Controllers
         // ADD RECRUITER - POST
         // ============================
         [HttpPost]
-        public async Task<IActionResult> AddRecruiter(Recruiter recruiter, IFormFile ProfileImage)
+        public async Task<IActionResult> AddRecruiter(Recruiter recruiter)
         {
             if (ModelState.IsValid)
             {
-                if (ProfileImage != null && ProfileImage.Length > 0)
+                try
                 {
-                    var fileName = Guid.NewGuid() + Path.GetExtension(ProfileImage.FileName);
-                    var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/recruiters", fileName);
-
-                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    // 🔹 Handle Profile Image Upload
+                    var profileFile = Request.Form.Files["ProfileImage"];
+                    if (profileFile != null && profileFile.Length > 0)
                     {
-                        await ProfileImage.CopyToAsync(stream);
+                        var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/recruiters");
+                        if (!Directory.Exists(uploadsFolder))
+                            Directory.CreateDirectory(uploadsFolder);
+
+                        var fileName = Guid.NewGuid().ToString() + Path.GetExtension(profileFile.FileName);
+                        var filePath = Path.Combine(uploadsFolder, fileName);
+
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await profileFile.CopyToAsync(stream);
+                        }
+
+                        recruiter.ProfileImage = fileName;
                     }
 
-                    recruiter.ProfileImage = fileName;
+                    // 🔹 Add recruiter to database
+                    _db.Recruiters.Add(recruiter);
+                    await _db.SaveChangesAsync();
+
+                    TempData["Message"] = "Recruiter registered successfully!";
+                    return RedirectToAction("Login", "Account");
                 }
-
-                _db.Recruiters.Add(recruiter);
-                await _db.SaveChangesAsync();
-
-                TempData["Message"] = "Recruiter added successfully!";
-                return RedirectToAction("RecruiterView");
+                catch (Exception ex)
+                {
+                    TempData["Error"] = $"Error registering recruiter: {ex.Message}";
+                    return View(recruiter);
+                }
             }
+
+            TempData["Error"] = "Please fill in all required fields correctly.";
             return View(recruiter);
         }
+
 
         // ============================
         // DELETE RECRUITER

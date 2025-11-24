@@ -5,15 +5,13 @@
 }
 
 <div class="container mt-4 mb-5 position-relative" style="max-width: 850px;">
-    <!-- 🔙 Back Button -->
+    <!-- Back Button -->
     <div class="position-absolute move-left">
-        <a asp-controller="User" asp-action="UserDashboard"
-           class="btn btn-secondary btn-sm back-btn">
+        <a asp-controller="User" asp-action="UserDashboard" class="btn btn-secondary btn-sm back-btn">
             ← Back to Dashboard
         </a>
     </div>
 
-    <!-- 🔹 Header -->
     <h2 class="text-center text-primary fw-bold mb-4">
         <i class="bi bi-briefcase-fill me-2"></i> My Applications
     </h2>
@@ -38,39 +36,64 @@
                             <p class="mb-1"><strong>Location:</strong> @app.PostJob?.Location</p>
                             <p class="mb-1"><strong>Applied On:</strong> @app.AppliedDate.ToString("MMMM dd, yyyy")</p>
 
-                            <!-- 🔹 Application Status -->
+                            <!-- Application Status -->
                             <p class="mb-1">
                                 <strong>Status:</strong>
-                                @if (string.IsNullOrEmpty(app.Status) || app.Status == "Pending")
+                                @switch(app.Status)
                                 {
-                                    <span class="badge bg-secondary">Pending</span>
-                                }
-                                else if (app.Status == "Accepted")
-                                {
-                                    <span class="badge bg-success">Accepted</span>
-                                }
-                                else if (app.Status == "Rejected")
-                                {
-                                    <span class="badge bg-danger">Rejected</span>
+                                    case null:
+                                    case "Pending":
+                                        <span class="badge bg-secondary">Pending</span>; break;
+                                    case "Accepted":
+                                        <span class="badge bg-success">Accepted</span>; break;
+                                    case "Offered":
+                                        <span class="badge bg-info text-dark">Offered</span>; break;
+                                    case "Working":
+                                        <span class="badge bg-warning text-dark">Hired</span>; break;
+                                    case "Rejected":
+                                        <span class="badge bg-danger">Rejected</span>; break;
+                                    case "Declined":
+                                        <span class="badge bg-dark">Declined</span>; break;
+                                    case "Canceled":
+                                        <span class="badge bg-dark">Canceled</span>; break;
+                                    default:
+                                        <span class="badge bg-secondary">Unknown</span>; break;
                                 }
                             </p>
                         </div>
 
                         <div class="text-center d-flex flex-column align-items-center">
-                            <!-- 🔹 View Job -->
+                            <!-- View Job -->
                             <a href="@Url.Action("ViewJob", "PostJob", new { id = app.Id })"
                                class="btn btn-primary px-3 mb-2 w-100">
                                 <i class="bi bi-info-circle"></i> View Job
                             </a>
 
-                            <!-- ❌ Cancel Application -->
-                            <form asp-controller="PostJob" asp-action="CancelApplication"
-                                  method="post" onsubmit="return confirm('Are you sure you want to cancel this application?');">
-                                <input type="hidden" name="id" value="@app.Id" />
-                                <button type="submit" class="btn btn-danger px-3 w-100">
-                                    <i class="bi bi-x-circle"></i> Cancel Application
-                                </button>
-                            </form>
+                            <!-- Cancel Application -->
+                            @if (app.Status != "Working" && app.Status != "Canceled" && app.Status != "Offered")
+                            {
+                                <form asp-controller="PostJob" asp-action="CancelApplication"
+                                      method="post" onsubmit="return confirm('Are you sure you want to cancel this application?');">
+                                    <input type="hidden" name="id" value="@app.Id" />
+                                    <button type="submit" class="btn btn-danger px-3 w-100">
+                                        <i class="bi bi-x-circle"></i> Cancel Application
+                                    </button>
+                                </form>
+                            }
+
+                            <!-- Accept / Decline Offer buttons -->
+                            @if (app.Status == "Offered")
+                            {
+                                <form asp-action="AcceptOffer" asp-controller="PostJob" method="post" class="d-inline w-100 mb-1">
+                                    <input type="hidden" name="id" value="@app.Id" />
+                                    <button type="submit" class="btn btn-success w-100">Accept Offer</button>
+                                </form>
+
+                                <form asp-action="DeclineOffer" asp-controller="PostJob" method="post" class="d-inline w-100">
+                                    <input type="hidden" name="id" value="@app.Id" />
+                                    <button type="submit" class="btn btn-danger w-100">Decline Offer</button>
+                                </form>
+                            }
                         </div>
                     </div>
                 </div>
@@ -80,36 +103,30 @@
 </div>
 
 <style>
-    /* 🔙 Back button placement */
-    .move-left {
-        left: -280px;
-        top: 10px;
-    }
-
-    .back-btn {
-        transition: all 0.3s ease;
-        box-shadow: 0 0 0 rgba(0, 0, 0, 0);
-    }
-
-        .back-btn:hover {
-            transform: translateX(-5px);
-            box-shadow: 0 0 10px rgba(108, 117, 125, 0.6);
-            background-color: #5c636a;
-            color: white;
-        }
-
-    .hover-shadow {
-        transition: all 0.3s ease;
-        border-radius: 12px;
-        background-color: #ffffff;
-    }
-
-        .hover-shadow:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
-        }
-
-    .card p {
-        margin-bottom: 4px;
-    }
+.move-left {
+    left: -280px;
+    top: 10px;
+}
+.back-btn {
+    transition: all 0.3s ease;
+    box-shadow: 0 0 0 rgba(0,0,0,0);
+}
+.back-btn:hover {
+    transform: translateX(-5px);
+    box-shadow: 0 0 10px rgba(108,117,125,0.6);
+    background-color: #5c636a;
+    color: white;
+}
+.hover-shadow {
+    transition: all 0.3s ease;
+    border-radius: 12px;
+    background-color: #ffffff;
+}
+.hover-shadow:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.1);
+}
+.card p {
+    margin-bottom: 4px;
+}
 </style>

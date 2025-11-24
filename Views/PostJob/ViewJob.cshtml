@@ -1,93 +1,71 @@
 ﻿@model Job_Recruitment_System.Models.JobApplication
 
 @{
-    ViewData["Title"] = "View Job";
+    ViewData["Title"] = "ViewJob";
+    var job = Model.PostJob;
 }
 
 <div class="container mt-5 mb-5" style="max-width: 800px;">
-    <!-- 🔙 Back Button -->
-    <div class="mb-3">
-        <a asp-action="MyApplication" asp-controller="PostJob" class="btn btn-secondary">
-            ← Back to My Applications
-        </a>
-    </div>
+    <a href="@Url.Action("UserViewPost", "PostJob")" class="btn btn-secondary mb-3">
+        ← Back to Job Listings
+    </a>
 
-    <!-- 🔹 Job Card -->
-    <div class="card shadow-lg border-0 rounded-4 p-4">
-        <h3 class="fw-bold text-primary">@Model.PostJob?.JobTitle</h3>
-        <h5 class="text-muted mb-3">@Model.PostJob?.CompanyName</h5>
-
-        <div class="row mb-3">
-            <div class="col-md-6">
-                <p><strong>Type:</strong> @Model.PostJob?.JobType</p>
-                <p><strong>Location:</strong> @Model.PostJob?.Location</p>
-            </div>
-            <div class="col-md-6">
-                <p><strong>Salary:</strong> @Model.PostJob?.SalaryRange</p>
-                <p><strong>Applied On:</strong> @Model.AppliedDate.ToString("MMMM dd, yyyy")</p>
-            </div>
-        </div>
+    <div class="card shadow-sm p-4 rounded-4">
+        <h2 class="fw-bold mb-3">@job.JobTitle</h2>
+        <h5 class="text-muted mb-2">@job.CompanyName</h5>
+        <p><strong>Type:</strong> @job.JobType</p>
+        <p><strong>Location:</strong> @job.Location</p>
+        <p><strong>Description:</strong> @job.JobDescription</p>
+        <p><strong>Posted On:</strong> @job.DatePosted.ToString("MMMM dd, yyyy")</p>
 
         <hr />
 
-        <div class="mb-3">
-            <h5 class="fw-semibold">Job Description</h5>
-            <p>@Model.PostJob?.JobDescription</p>
-        </div>
-
-        <div class="mb-3">
-            <h5 class="fw-semibold">Qualifications</h5>
-            <p>@Model.PostJob?.Qualifications</p>
-        </div>
-
-        <div class="mt-4 d-flex justify-content-between">
-            <!-- 🔹 Resume download -->
-            @if (!string.IsNullOrEmpty(Model.ResumePath))
+        <p>
+            <strong>Your Application Status:</strong>
+            @switch (Model.Status)
             {
-                <a href="@Model.ResumePath" target="_blank" class="btn btn-outline-primary px-4">
-                    <i class="bi bi-file-earmark-pdf"></i> View Resume
-                </a>
+                case null:
+                case "Pending":
+                    <span class="badge bg-secondary">Pending</span>
+                    ; break;
+                case "Offered":
+                    <span class="badge bg-info text-dark">Offered</span>
+                    ; break;
+                case "Accepted":
+                    <span class="badge bg-success">Accepted</span>
+                    ; break;
+                case "Rejected":
+                    <span class="badge bg-danger">Rejected</span>
+                    ; break;
+                case "Declined":   // ✅ Fixed here
+                                   <span class="badge bg-danger">Declined</span>
+                    ; break;
+                case "Working":
+                    <span class="badge bg-warning text-dark">Working</span>
+                    ; break;
+                case "Canceled":
+                    <span class="badge bg-dark">Canceled</span>
+                    ; break;
+                default:
+                    <span class="badge bg-secondary">Unknown</span>
+                    ; break;
             }
+        </p>
 
-            <!-- ❌ Cancel Button -->
-            <form asp-controller="PostJob" asp-action="CancelApplication" method="post"
-                  onsubmit="return confirm('Are you sure you want to cancel this application?');">
-                <input type="hidden" name="id" value="@Model.Id" />
-                <button type="submit" class="btn btn-danger px-4">
-                    <i class="bi bi-x-circle"></i> Cancel Application
-                </button>
-            </form>
-        </div>
+        @* Action buttons for Offered status *@
+        @if (Model.Status == "Offered")
+        {
+            <div class="mt-3">
+                <form asp-action="AcceptOffer" asp-controller="PostJob" method="post" class="d-inline">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-success me-2">Accept</button>
+                </form>
+
+                <form asp-action="DeclineOffer" asp-controller="PostJob" method="post" class="d-inline">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button type="submit" class="btn btn-danger">Decline</button>
+                </form>
+            </div>
+        }
     </div>
 </div>
-
-<style>
-    .card {
-        background-color: #fff;
-        border-radius: 16px;
-        transition: all 0.3s ease;
-    }
-
-        .card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
-        }
-
-    .btn-outline-primary {
-        border: 1.5px solid #0d6efd;
-        transition: all 0.3s ease;
-    }
-
-        .btn-outline-primary:hover {
-            background-color: #0d6efd;
-            color: #fff;
-        }
-
-    .btn-danger {
-        transition: all 0.3s ease;
-    }
-
-        .btn-danger:hover {
-            transform: scale(1.05);
-        }
-</style>

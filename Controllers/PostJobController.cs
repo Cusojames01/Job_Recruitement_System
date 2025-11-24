@@ -23,41 +23,111 @@ namespace Job_Recruitment_System.Controllers
 
         // ======================================================
         // ================= RECRUITER SIDE =====================
-        [HttpGet]
-        public IActionResult ViewApplicant(int? jobId)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> OfferApplicant(int id)
         {
-            var recruiterId = HttpContext.Session.GetInt32("RecruiterId");
-            if (recruiterId == null)
-                return RedirectToAction("Login", "Account");
+            var application = await _db.JobApplications
+                .Include(a => a.User)
+                .FirstOrDefaultAsync(a => a.Id == id);
 
-            // Kunin lahat ng jobs ng recruiter
-            var jobs = _db.JobPosts
-                          .Where(j => j.RecruiterId == recruiterId)
-                          .ToList();
+            if (application == null)
+                return NotFound();
 
-            List<JobApplication> applicants = new List<JobApplication>();
-            PostJob selectedJob = null;
+            application.Status = "Offered";
+            _db.JobApplications.Update(application);
+            await _db.SaveChangesAsync();
 
-            if (jobId != null)
+            TempData["SuccessMessage"] = "✅ Applicant has been offered the job!";
+            return RedirectToAction("ViewApplicant", new { jobId = application.PostJobId });
+        }
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AcceptOffer(int id)
+        {
+            var application = await _db.JobApplications.FindAsync(id);
+            if (application == null) return NotFound();
+
+            // 1️⃣ Set accepted application to Working
+            application.Status = "Working";
+            _db.JobApplications.Update(application);
+
+            // 2️⃣ Cancel all other applications of the same user
+            var otherApps = _db.JobApplications
+                .Where(a => a.UserId == application.UserId && a.Id != application.Id)
+                .ToList();
+
+            foreach (var app in otherApps)
             {
-                // Kunin yung selected job
-                selectedJob = _db.JobPosts
-                                 .FirstOrDefault(j => j.Id == jobId && j.RecruiterId == recruiterId);
-
-                if (selectedJob != null)
-                {
-                    // ✅ Include User para lumabas ang Name, Email, Contact
-                    applicants = _db.JobApplications
-                                    .Include(a => a.User)
-                                    .Where(a => a.PostJobId == jobId)
-                                    .ToList();
-                }
+                app.Status = "Canceled";
+                _db.JobApplications.Update(app);
             }
 
-            ViewBag.JobTitle = selectedJob?.JobTitle;
+            await _db.SaveChangesAsync();
 
-            return View(new Tuple<IEnumerable<PostJob>, IEnumerable<JobApplication>>(jobs, applicants));
+            TempData["SuccessMessage"] = "✅ You accepted the offer. All other applications are canceled.";
+            return RedirectToAction("MyApplication");
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeclineOffer(int id)
+        {
+            var application = await _db.JobApplications.FindAsync(id);
+            if (application == null) return NotFound();
+
+            // ✅ Set status to Declined
+            application.Status = "Declined";
+            _db.JobApplications.Update(application);
+            await _db.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "❌ You declined the offer.";
+            return RedirectToAction("MyApplication");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> HireApplicant(int id)
+        {
+            // Kunin yung application na i-Hire
+            var application = await _db.JobApplications
+                .Include(a => a.User)
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (application == null)
+            {
+                TempData["ErrorMessage"] = "⚠️ Application not found.";
+                return RedirectToAction("ViewApplicant", new { jobId = application?.PostJobId });
+            }
+
+            // 1️⃣ I-set ang selected application sa Working
+            application.Status = "Working";
+            _db.JobApplications.Update(application);
+
+            // 2️⃣ I-set lahat ng **ibang applications ng parehong user** sa Canceled
+            var otherApps = _db.JobApplications
+                .Where(a => a.UserId == application.UserId && a.Id != application.Id)
+                .ToList();
+
+            foreach (var app in otherApps)
+            {
+                // ✅ Cancel all, regardless of previous status
+                app.Status = "Canceled";
+                _db.JobApplications.Update(app);
+            }
+
+            await _db.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "✅ Applicant hired successfully! All other applications have been canceled.";
+            return RedirectToAction("ViewApplicant", new { jobId = application.PostJobId });
+        }
+
+
+
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> RejectApplication(int id)
@@ -118,12 +188,15 @@ namespace Job_Recruitment_System.Controllers
                 return RedirectToAction("MyApplication", "PostJob");
             }
 
-            _db.JobApplications.Remove(app);
+            // ✅ Huwag i-delete ang PDF file sa server
+            app.Status = "Canceled";
+            _db.JobApplications.Update(app);
             await _db.SaveChangesAsync();
 
             TempData["SuccessMessage"] = "❌ Application cancelled successfully.";
             return RedirectToAction("MyApplication", "PostJob");
         }
+
 
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -386,6 +459,8 @@ public IActionResult UserViewPost()
         }
 
         // VIEW: My Applications
+        // MyApplications – User side
+        // MyApplication Action sa PostJobController
         public IActionResult MyApplication()
         {
             var userId = HttpContext.Session.GetInt32("UserId");
@@ -395,13 +470,51 @@ public IActionResult UserViewPost()
                 return RedirectToAction("Login", "Account");
             }
 
+            // 🔹 Include all applications to show updated Status
             var applications = _db.JobApplications
                 .Where(a => a.UserId == userId)
                 .Include(a => a.PostJob)
                 .OrderByDescending(a => a.AppliedDate)
-                .ToList();
+                .ToList(); // ✅ fetch fresh data from DB
 
             return View(applications);
         }
+
+        // ViewApplicant – Recruiter side
+        public IActionResult ViewApplicant(int? jobId)
+        {
+            var recruiterId = HttpContext.Session.GetInt32("RecruiterId");
+            if (recruiterId == null)
+                return RedirectToAction("Login", "Account");
+
+            var jobs = _db.JobPosts
+                          .Where(j => j.RecruiterId == recruiterId)
+                          .ToList();
+
+            List<JobApplication> applicants = new List<JobApplication>();
+            PostJob selectedJob = null;
+
+            if (jobId != null)
+            {
+                selectedJob = _db.JobPosts
+                                 .FirstOrDefault(j => j.Id == jobId && j.RecruiterId == recruiterId);
+
+                if (selectedJob != null)
+                {
+                    // ✅ Include all applicants regardless of status
+                    // ✅ Include all applicants regardless of status
+                    applicants = _db.JobApplications
+                                    .Include(a => a.User)
+                                    .Where(a => a.PostJobId == jobId)
+                                    .ToList();
+                }
+            }
+
+            ViewBag.JobTitle = selectedJob?.JobTitle;
+
+            var model = new Tuple<IEnumerable<PostJob>, IEnumerable<JobApplication>>(jobs, applicants);
+            return View(model);
+        }
+
     }
 }
