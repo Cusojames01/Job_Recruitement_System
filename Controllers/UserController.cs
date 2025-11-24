@@ -128,71 +128,61 @@ namespace Job_Recruitment_System.Controllers
 
         // GET: Edit User
         public IActionResult EditUser(int id)
-        {
-            var user = _db.Users.FirstOrDefault(u => u.Id == id);
-            if (user == null) return NotFound();
-            return View(user);
-        }
+{
+    var user = _db.Users.FirstOrDefault(u => u.Id == id);
+    if (user == null)
+    {
+        TempData["Error"] = "User not found!";
+        return RedirectToAction("UserView");
+    }
+    return View(user); // ✅ always pass User object
+}
+
 
         // POST: Edit User with Profile Image
         // 🔥 PALITAN MO ITO SA CONTROLLER MO 🔥
-
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> EditUser(int Id, string FullName, string Sex, string Email, string Contact, IFormFile ProfileImage)
+        public async Task<IActionResult> EditUser(User model, IFormFile ProfileImage)
         {
-            try
+            var existing = await _db.Users.FindAsync(model.Id);
+            if (existing == null)
             {
-                var existing = _db.Users.FirstOrDefault(u => u.Id == Id);
-                if (existing == null)
-                {
-                    TempData["Error"] = "User not found!";
-                    return RedirectToAction("UserView");
-                }
-
-                // Update fields
-                existing.FullName = FullName;
-                existing.Sex = Sex;
-                existing.Email = Email;
-                existing.Contact = Contact;
-
-                // Handle profile image
-                if (ProfileImage != null && ProfileImage.Length > 0)
-                {
-                    var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/users");
-                    if (!Directory.Exists(uploadsFolder))
-                        Directory.CreateDirectory(uploadsFolder);
-
-                    var fileName = Guid.NewGuid().ToString() + Path.GetExtension(ProfileImage.FileName);
-                    var filePath = Path.Combine(uploadsFolder, fileName);
-
-                    using (var stream = new FileStream(filePath, FileMode.Create))
-                    {
-                        await ProfileImage.CopyToAsync(stream);
-                    }
-
-                    existing.ProfileImage = fileName;
-
-                    // Update session
-                    HttpContext.Session.SetString("UserProfile", fileName);
-                }
-
-                _db.Users.Update(existing);
-                await _db.SaveChangesAsync();
-
-                // Update session name
-                HttpContext.Session.SetString("UserName", FullName);
-
-                TempData["Message"] = "User updated successfully!";
+                TempData["Error"] = "User not found!";
                 return RedirectToAction("UserView");
             }
-            catch (Exception ex)
+
+            existing.FullName = model.FullName;
+            existing.Sex = model.Sex;
+            existing.Email = model.Email;
+            existing.Contact = model.Contact;
+
+            if (ProfileImage != null && ProfileImage.Length > 0)
             {
-                TempData["Error"] = $"Error updating user: {ex.Message}";
-                return RedirectToAction("UserView");
+                var uploadsFolder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads/users");
+                if (!Directory.Exists(uploadsFolder))
+                    Directory.CreateDirectory(uploadsFolder);
+
+                var fileName = Guid.NewGuid() + Path.GetExtension(ProfileImage.FileName);
+                var filePath = Path.Combine(uploadsFolder, fileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await ProfileImage.CopyToAsync(stream);
+                }
+
+                existing.ProfileImage = fileName;
+                HttpContext.Session.SetString("UserProfile", fileName);
             }
+
+            _db.Users.Update(existing);
+            await _db.SaveChangesAsync();
+
+            HttpContext.Session.SetString("UserName", existing.FullName);
+
+            TempData["Message"] = "User updated successfully!";
+            return RedirectToAction("UserView");
         }
-
 
         // GET: List of Users
         public IActionResult UserView()

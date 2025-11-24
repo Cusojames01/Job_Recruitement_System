@@ -1,11 +1,11 @@
-﻿@model Job_Recruitment_System.Models.Recruiter
+﻿@model Job_Recruitment_System.Models.User
 @{
-    ViewData["Title"] = "Edit Recruiter";
+    ViewData["Title"] = "Edit User";
 }
 
 <div class="container mt-5">
     <div class="card p-4 shadow-lg rounded-4" style="max-width: 500px; margin: auto;">
-        <h3 class="text-center mb-3 text-success fw-bold">Edit Recruiter</h3>
+        <h3 class="text-center mb-3 text-success fw-bold">Edit Profile</h3>
 
         <!-- Display Messages -->
         @if (TempData["Error"] != null)
@@ -17,21 +17,14 @@
             <div class="alert alert-success">@TempData["Message"]</div>
         }
 
-        <!-- 🔥 FIX: Added enctype for file upload -->
-        <form asp-action="EditRecruiter" method="post" enctype="multipart/form-data">
+        <form asp-action="EditUser" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <input type="hidden" asp-for="Id" />
 
             <div class="mb-3">
-                <label>Company Name</label>
-                <input asp-for="CompanyName" class="form-control" required />
-                <span asp-validation-for="CompanyName" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label>Recruiter Name</label>
-                <input asp-for="RecruiterName" class="form-control" required />
-                <span asp-validation-for="RecruiterName" class="text-danger"></span>
+                <label>Full Name</label>
+                <input asp-for="FullName" class="form-control" required />
+                <span asp-validation-for="FullName" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
@@ -46,19 +39,17 @@
 
             <div class="mb-3">
                 <label>Email</label>
-                <input asp-for="Email" type="email" class="form-control" required autoComplete="new-Email" />
+                <input asp-for="Email" type="email" class="form-control" required />
                 <span asp-validation-for="Email" class="text-danger"></span>
             </div>
 
             <div class="mb-3">
                 <label>Contact</label>
-                <input asp-for="Contact" class="form-control"
-                       maxlength="11" pattern="\d{11}" title="Must be exactly 11 digits" required />
+                <input asp-for="Contact" class="form-control" maxlength="11" pattern="\d{11}" title="Must be exactly 11 digits" required />
                 <small class="text-muted">Must be exactly 11 digits (e.g., 09171234567)</small>
                 <span asp-validation-for="Contact" class="text-danger"></span>
             </div>
 
-            <!-- 🔥 OPTIONAL PROFILE IMAGE -->
             <div class="mb-3">
                 <label>Profile Image (Optional)</label>
                 <input type="file" name="ProfileImage" class="form-control" accept="image/*" />
@@ -70,18 +61,16 @@
 
             <div class="d-flex justify-content-between mt-3">
                 <button type="submit" class="btn btn-success w-50 me-2">💾 Save Changes</button>
-                <a asp-action="RecruiterView" class="btn btn-secondary w-50 ms-2">❌ Cancel</a>
+                <a asp-action="UserDashboard" class="btn btn-secondary w-50 ms-2">❌ Cancel</a>
             </div>
         </form>
     </div>
 </div>
 
-<!-- 🔥 ADD CLIENT-SIDE VALIDATION -->
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 
     <script>
-        // Contact number validation - only numbers
         document.addEventListener('DOMContentLoaded', function() {
             const contactInput = document.querySelector('input[name="Contact"]');
             if (contactInput) {

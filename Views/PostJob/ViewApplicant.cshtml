@@ -7,11 +7,13 @@
 
 <div class="container mt-5 mb-5">
     <h2 class="text-center text-success fw-bold mb-4">Your Job Posts</h2>
+
     <div class="mb-4">
         <a href="@Url.Action("RecruiterDashBoard", "Recruiter")" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> ← Back to Dashboard
+            ← Back to Dashboard
         </a>
     </div>
+
     <table class="table table-hover">
         <thead>
             <tr>
@@ -29,12 +31,8 @@
                     <td>@job.DatePosted.ToString("MMMM dd, yyyy")</td>
                     <td>@job.Status</td>
                     <td>
-                        <a href="@Url.Action("ViewApplicant", "PostJob", new { jobId = job.Id })" class="btn btn-primary btn-sm">
-                            View Applicants
-                        </a>
-                        <a href="@Url.Action("EditJobPost", "PostJob", new { id = job.Id })" class="btn btn-warning btn-sm">
-                            Edit
-                        </a>
+                        <a href="@Url.Action("ViewApplicant", "PostJob", new { jobId = job.Id })" class="btn btn-primary btn-sm">View Applicants</a>
+                        <a href="@Url.Action("EditJobPost", "PostJob", new { id = job.Id })" class="btn btn-warning btn-sm">Edit</a>
                     </td>
                 </tr>
             }
@@ -43,10 +41,7 @@
 
     @if (applicants != null && applicants.Any())
     {
-        <h2 class="text-center text-primary fw-bold mt-5 mb-4">
-            <i class="bi bi-people-fill"></i> Applicants for @ViewBag.JobTitle
-        </h2>
-
+        <h3 class="text-center text-primary fw-bold mt-5 mb-4">Applicants for @ViewBag.JobTitle</h3>
         <table class="table table-bordered table-hover align-middle shadow-sm">
             <thead class="table-primary text-center">
                 <tr>
@@ -72,50 +67,51 @@
                                 case null:
                                 case "Pending":
                                     <span class="badge bg-secondary">Pending</span>
-                                    ;
-                                    break;
-                                case "Offered":
-                                    <span class="badge bg-info text-dark">Offered</span>
-                                    ;
-                                    break;
+                                    ; break;
                                 case "Accepted":
                                     <span class="badge bg-success">Accepted</span>
-                                    ;
-                                    break;
+                                    ; break;
+                                case "Offered":
+                                    <span class="badge bg-info text-dark">Offered</span>
+                                    ; break;
                                 case "Rejected":
                                     <span class="badge bg-danger">Rejected</span>
-                                    ;
-                                    break;
+                                    ; break;
                                 case "Working":
                                     <span class="badge bg-warning text-dark">Working</span>
-                                    ;
-                                    break;
+                                    ; break;
+                                case "Declined":
+                                    <span class="badge bg-dark">Declined</span>
+                                    ; break;
                                 case "Canceled":
                                     <span class="badge bg-dark">Canceled</span>
-                                    ;
-                                    break;
+                                    ; break;
                                 default:
                                     <span class="badge bg-secondary">Unknown</span>
-                                    ;
-                                    break;
+                                    ; break;
                             }
                         </td>
                         <td class="text-center">
-                            <a href="@app.ResumePath" target="_blank" class="btn btn-sm btn-outline-primary mb-1">
-                                <i class="bi bi-file-earmark-pdf"></i> View PDF
-                            </a>
-                            <a href="@app.ResumePath" download class="btn btn-sm btn-outline-secondary mb-1">
-                                <i class="bi bi-download"></i> Download
-                            </a>
+                            <a href="@app.ResumePath" target="_blank" class="btn btn-sm btn-outline-primary mb-1"><i class="bi bi-file-earmark-pdf"></i> View PDF</a>
+                            <a href="@app.ResumePath" download class="btn btn-sm btn-outline-secondary mb-1"><i class="bi bi-download"></i> Download</a>
 
-                            @* Offer button for Pending / Rejected / Accepted applicants *@
-                            @if (app.Status == null || app.Status == "Pending" || app.Status == "Rejected" || app.Status == "Accepted")
+                            @* Recruiter Buttons *@
+                            @if (app.Status == null || app.Status == "Pending")
+                            {
+                                <form asp-action="AcceptApplication" asp-controller="PostJob" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@app.Id" />
+                                    <button type="submit" class="btn btn-success btn-sm mb-1">Accept</button>
+                                </form>
+                                <form asp-action="RejectApplication" asp-controller="PostJob" method="post" class="d-inline">
+                                    <input type="hidden" name="id" value="@app.Id" />
+                                    <button type="submit" class="btn btn-danger btn-sm mb-1">Reject</button>
+                                </form>
+                            }
+                            else if (app.Status == "Accepted")
                             {
                                 <form asp-action="OfferApplicant" asp-controller="PostJob" method="post" class="d-inline">
                                     <input type="hidden" name="id" value="@app.Id" />
-                                    <button type="submit" class="btn btn-sm btn-info mb-1">
-                                        <i class="bi bi-gift-fill"></i> Offer
-                                    </button>
+                                    <button type="submit" class="btn btn-info btn-sm mb-1">Offer</button>
                                 </form>
                             }
                         </td>

@@ -39,25 +39,33 @@
                             <!-- Application Status -->
                             <p class="mb-1">
                                 <strong>Status:</strong>
-                                @switch(app.Status)
+                                @switch (app.Status)
                                 {
                                     case null:
                                     case "Pending":
-                                        <span class="badge bg-secondary">Pending</span>; break;
+                                        <span class="badge bg-secondary">Pending</span>
+                                        ; break;
                                     case "Accepted":
-                                        <span class="badge bg-success">Accepted</span>; break;
+                                        <span class="badge bg-success">Accepted</span>
+                                        ; break;
                                     case "Offered":
-                                        <span class="badge bg-info text-dark">Offered</span>; break;
+                                        <span class="badge bg-info text-dark">Offered</span>
+                                        ; break;
                                     case "Working":
-                                        <span class="badge bg-warning text-dark">Hired</span>; break;
+                                        <span class="badge bg-warning text-dark">Hired</span>
+                                        ; break;
                                     case "Rejected":
-                                        <span class="badge bg-danger">Rejected</span>; break;
+                                        <span class="badge bg-danger">Rejected</span>
+                                        ; break;
                                     case "Declined":
-                                        <span class="badge bg-dark">Declined</span>; break;
+                                        <span class="badge bg-dark">Declined</span>
+                                        ; break;
                                     case "Canceled":
-                                        <span class="badge bg-dark">Canceled</span>; break;
+                                        <span class="badge bg-dark">Canceled</span>
+                                        ; break;
                                     default:
-                                        <span class="badge bg-secondary">Unknown</span>; break;
+                                        <span class="badge bg-secondary">Unknown</span>
+                                        ; break;
                                 }
                             </p>
                         </div>
@@ -69,17 +77,14 @@
                                 <i class="bi bi-info-circle"></i> View Job
                             </a>
 
-                            <!-- Cancel Application -->
-                            @if (app.Status != "Working" && app.Status != "Canceled" && app.Status != "Offered")
-                            {
-                                <form asp-controller="PostJob" asp-action="CancelApplication"
-                                      method="post" onsubmit="return confirm('Are you sure you want to cancel this application?');">
-                                    <input type="hidden" name="id" value="@app.Id" />
-                                    <button type="submit" class="btn btn-danger px-3 w-100">
-                                        <i class="bi bi-x-circle"></i> Cancel Application
-                                    </button>
-                                </form>
-                            }
+                            <!-- Remove Application (Always Available) -->
+                            <form asp-controller="PostJob" asp-action="RemoveApplication" method="post" class="w-100 mb-1"
+                                  onsubmit="return confirm('Are you sure you want to permanently remove this application?');">
+                                <input type="hidden" name="id" value="@app.Id" />
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="bi bi-trash"></i> Remove Application
+                                </button>
+                            </form>
 
                             <!-- Accept / Decline Offer buttons -->
                             @if (app.Status == "Offered")
@@ -102,31 +107,4 @@
     }
 </div>
 
-<style>
-.move-left {
-    left: -280px;
-    top: 10px;
-}
-.back-btn {
-    transition: all 0.3s ease;
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-}
-.back-btn:hover {
-    transform: translateX(-5px);
-    box-shadow: 0 0 10px rgba(108,117,125,0.6);
-    background-color: #5c636a;
-    color: white;
-}
-.hover-shadow {
-    transition: all 0.3s ease;
-    border-radius: 12px;
-    background-color: #ffffff;
-}
-.hover-shadow:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 18px rgba(0,0,0,0.1);
-}
-.card p {
-    margin-bottom: 4px;
-}
-</style>
+ 

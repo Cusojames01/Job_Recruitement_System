@@ -23,6 +23,37 @@ namespace Job_Recruitment_System.Controllers
 
         // ======================================================
         // ================= RECRUITER SIDE =====================
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RemoveApplication(int id)
+        {
+            var application = await _db.JobApplications.FindAsync(id);
+            if (application == null)
+            {
+                TempData["ErrorMessage"] = "⚠️ Application not found.";
+                return RedirectToAction("MyApplication");
+            }
+
+            // Optional: delete the resume file from wwwroot/Resumes if you want
+            if (!string.IsNullOrEmpty(application.ResumePath))
+            {
+                var fullPath = Path.Combine(_environment.WebRootPath, application.ResumePath.TrimStart('/'));
+                if (System.IO.File.Exists(fullPath))
+                {
+                    System.IO.File.Delete(fullPath);
+                }
+            }
+
+            _db.JobApplications.Remove(application);
+            await _db.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = "✅ Application removed successfully.";
+            return RedirectToAction("MyApplication");
+        }
+
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> OfferApplicant(int id)
